@@ -648,13 +648,13 @@ window.onerror = function(msg, url, line, col) {
 
   tabUsers.onclick = () => { currentTab = 'users'; tabUsers.classList.add('active'); tabTests.classList.remove('active'); tabVisitors.classList.remove('active'); renderHistory(); };
   tabTests.onclick = () => { currentTab = 'tests'; tabTests.classList.add('active'); tabUsers.classList.remove('active'); tabVisitors.classList.remove('active'); renderHistory(); };
-  tabVisitors.onclick = () => { currentTab = 'visitors'; tabVisitors.classList.add('active'); tabUsers.classList.remove('active'); tabTests.classList.remove('active'); renderHistory(); };
+  tabVisitors.onclick = async () => { currentTab = 'visitors'; tabVisitors.classList.add('active'); tabUsers.classList.remove('active'); tabTests.classList.remove('active'); await renderHistory(); };
 
-  function renderHistory() {
+  async function renderHistory() {
     const list = loadHistory();
     if (currentTab === 'users') renderUsers(list);
     else if (currentTab === 'tests') renderTests(list);
-    else renderVisitors(list);
+    else await renderVisitors(list);
   }
 
   function deviceLine(d) {
@@ -726,32 +726,66 @@ window.onerror = function(msg, url, line, col) {
     historyContent.innerHTML = html;
   }
 
-  function renderVisitors(list) {
-    const visitors = {};
-    list.forEach(h => {
-      if (h.type !== 'visit') return;
-      const key = h.deviceHash || 'unknown';
-      if (!visitors[key]) visitors[key] = { info: h, visits: 0 };
-      visitors[key].visits++;
-    });
-    const keys = Object.keys(visitors);
-    if (keys.length === 0) {
-      historyContent.innerHTML = '<p style="text-align:center;color:#666">अभी कोई visitor नहीं।</p>';
-      return;
+  async function renderVisitors(list) {
+    const historyContent = document.getElementById('historyContent');
+    historyContent.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
+    
+    try {
+      if (!window.fbDb2 || !window.fbFirestore) {
+        historyContent.innerHTML = '<p style="text-align:center;color:red">Firebase init nahi hua.</p>';
+        return;
+      }
+      
+      const { collection, getDocs, query, where } = window.fbFirestore;
+      const q = query(collection(window.fbDb2, 'visits'), where('site', '==', window.fbSite));
+      const snap = await getDocs(q);
+      
+      const arr = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        arr.push({ id: doc.id, ...d });
+      });
+      
+      // Client-side sort (latest first)
+      arr.sort((a, b) => {
+        const ta = a.created_at?.toMillis?.() || 0;
+        const tb = b.created_at?.toMillis?.() || 0;
+        return tb - ta;
+      });
+      
+      const visitors = {};
+      arr.forEach(h => {
+        const key = h.visitor_id || 'unknown';
+        if (!visitors[key]) visitors[key] = { info: h, visits: 0 };
+        visitors[key].visits++;
+      });
+      
+      const keys = Object.keys(visitors);
+      if (keys.length === 0) {
+        historyContent.innerHTML = '<p style="text-align:center;color:#666">अभी कोई visitor नहीं।</p>';
+        return;
+      }
+      
+      let html = '<div class="history-summary">👣 Total Visitors: ' + keys.length + '</div>';
+      keys.forEach(key => {
+        const v = visitors[key];
+        const d = v.info.device || {};
+        const timeStr = v.info.created_at?.toDate
+          ? new Date(v.info.created_at.toDate()).toLocaleString('hi-IN')
+          : '-';
+        html += '<div class="history-item">' +
+          '📱 <b>' + escapeHtml(d.model || '-') + '</b><br>' +
+          '🌐 Page: ' + escapeHtml(v.info.page || '-') + '<br>' +
+          '👤 Name: ' + escapeHtml(v.info.user_name || 'Anonymous') + '<br>' +
+          '🕒 ' + escapeHtml(timeStr) + '<br>' +
+          '<span style="color:#888;font-size:12px">Visits: ' + v.visits + '</span>' +
+          '</div>';
+      });
+      historyContent.innerHTML = html;
+    } catch (e) {
+      console.error('renderVisitors error:', e);
+      historyContent.innerHTML = '<p style="color:red">Error: ' + escapeHtml(e.message) + '</p>';
     }
-    let html = '<div class="history-summary">👣 Total Visitors: ' + keys.length + '</div>';
-    keys.forEach(key => {
-      const v = visitors[key];
-      const d = v.info.device || {};
-      html += '<div class="history-item">' +
-        deviceLine(d) + '<br>' +
-        '🌐 IP: <b>' + escapeHtml(v.info.ip || 'unknown') + '</b><br>' +
-        '🧬 FP ID: <b>' + escapeHtml(v.info.fpVisitorId || '-') + '</b><br>' +
-        '🔑 Hash: <b>' + escapeHtml(v.info.deviceHash || '-') + '</b><br>' +
-        '<span style="color:#888;font-size:12px">Visits: ' + v.visits + ' | First: ' + escapeHtml(v.info.time) + '</span>' +
-        '</div>';
-    });
-    historyContent.innerHTML = html;
   }
 
   function showUserDetail(name) {
@@ -806,5 +840,67 @@ window.onerror = function(msg, url, line, col) {
   registerVisitor();
 })();
 </script>
+<!-- ===== StudyCare Firestore Visitor System ===== -->
+<script type="module">
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
+import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
+
+const fbConfig2 = {
+  apiKey: "AIzaSyCjg_Dt86mKEgP5k1gVIKjMCw5BkxJLgf8",
+  authDomain: "visitors-26ec7.firebaseapp.com",
+  projectId: "visitors-26ec7",
+  storageBucket: "visitors-26ec7.firebasestorage.app",
+  messagingSenderId: "50480298775",
+  appId: "1:50480298775:web:bca72131c17aa19b2d9552",
+  measurementId: "G-NC7N8GLH4B"
+};
+
+const fbApp2 = getApps().find(a => a.name === 'visitors26ec7')
+  ? getApp('visitors26ec7')
+  : initializeApp(fbConfig2, 'visitors26ec7');
+const fbDb2 = getFirestore(fbApp2);
+
+window.fbDb2 = fbDb2;
+window.fbFirestore = { collection, addDoc, getDocs, query, where, serverTimestamp };
+window.fbSite = 'political-science';
+
+// Page load par visit log karo (ek session mein ek baar)
+(async () => {
+  try {
+    const seenKey = 'sc_fb_seen_' + window.fbSite;
+    if (localStorage.getItem(seenKey)) return;
+
+    let vid = localStorage.getItem('sc_vid');
+    if (!vid) {
+      vid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+      localStorage.setItem('sc_vid', vid);
+    }
+
+    let deviceInfo = {};
+    try {
+      if (window.getDeviceInfo) deviceInfo = await window.getDeviceInfo();
+    } catch (e) {}
+
+    await addDoc(collection(fbDb2, 'visits'), {
+      site: window.fbSite,
+      page: location.pathname,
+      visitor_id: vid,
+      user_name: localStorage.getItem('sc_user_name') || localStorage.getItem('studentName') || null,
+      device: {
+        model: deviceInfo.model || navigator.userAgent,
+        platform: navigator.platform,
+        screen: screen.width + 'x' + screen.height,
+        hash: deviceInfo.deviceHash || null
+      },
+      created_at: serverTimestamp()
+    });
+    localStorage.setItem(seenKey, '1');
+  } catch (e) {
+    console.error('Firestore visit log error:', e);
+  }
+})();
+</script>
+<!-- ===== End Firestore Visitor System ===== -->
+
 </body>
 </html>
