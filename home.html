@@ -280,7 +280,7 @@ window.onerror = function(msg, url, line, col) {
 
   function normalize(s) { return (s || '').toLowerCase().trim(); }
   function getSavedName() { return localStorage.getItem(NAME_KEY) || ''; }
-  function setSavedName(n) { localStorage.setItem(NAME_KEY, n); }
+  function setSavedName(n) { localStorage.setItem(NAME_KEY, n); if (window.SC && n) window.SC.logUser(n); }
 
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
