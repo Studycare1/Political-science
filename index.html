@@ -292,6 +292,15 @@ window.onerror = function(msg, url, line, col) {
     list.unshift(entry);
     if (list.length > 500) list.length = 500;
     saveHistory(list);
+    if (window.SC && entry && entry.type === 'test') {
+      window.SC.logTest({
+        name: entry.name,
+        chapter: entry.chapter,
+        score: entry.score,
+        total: entry.total,
+        pct: entry.pct
+      });
+    }
   }
 
   function simpleHash(str) {
