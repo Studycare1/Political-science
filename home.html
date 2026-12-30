@@ -1181,5 +1181,27 @@ window.renderHistory = function() {
 };
 </script>
 
+
+<script>
+// === SC_QUEUE_PUSH Helper ===
+window.__SC_QUEUE = window.__SC_QUEUE || [];
+window.SC_QUEUE_PUSH = function(type, data) {
+  if (window.SC && window.SC[type]) {
+    window.SC[type](data);
+  } else {
+    window.__SC_QUEUE.push({ type, data });
+    console.log('[SC Queue] Queued:', type);
+  }
+};
+window.addEventListener('SC_READY', () => {
+  while (window.__SC_QUEUE.length) {
+    const item = window.__SC_QUEUE.shift();
+    if (window.SC && window.SC[item.type]) {
+      window.SC[item.type](item.data);
+    }
+  }
+});
+</script>
+
 </body>
 </html>
