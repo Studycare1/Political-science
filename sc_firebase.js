@@ -14,16 +14,11 @@ const firebaseConfig = {
 const app = getApps().find(a => a.name === 'visitors26ec7') ? getApp('visitors26ec7') : initializeApp(firebaseConfig, 'visitors26ec7');
 const db = getFirestore(app);
 
-// Asli Phone Model, OS, Browser nikalne ka function
 async function getDeviceInfo() {
   const ua = navigator.userAgent;
   let model = 'Unknown Device', os = 'Unknown OS', browser = 'Unknown Browser';
-
-  // Android model extraction
   let m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|\))/i);
   if (m && m[1]) model = m[1].trim();
-
-  // High entropy API (Chrome/Edge par best result deta hai)
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
       const d = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
@@ -31,95 +26,59 @@ async function getDeviceInfo() {
       if (d.platform) os = d.platform + (d.platformVersion ? ' ' + d.platformVersion : '');
     }
   } catch (e) {}
-
-  // Fallback OS/Model
   if (model === 'Unknown Device') {
-    if (/iPhone/.test(ua)) {
-      const ios = ua.match(/OS\s*([\d_]+)/i);
-      model = 'iPhone' + (ios ? ' (iOS ' + ios[1].replace(/_/g, '.') + ')' : '');
-    } else if (/iPad/.test(ua)) model = 'iPad';
+    if (/iPhone/.test(ua)) model = 'iPhone';
+    else if (/iPad/.test(ua)) model = 'iPad';
     else if (/Windows NT 10/.test(ua)) model = 'Windows 10/11 PC';
-    else if (/Windows NT 6\.3/.test(ua)) model = 'Windows 8.1 PC';
-    else if (/Windows NT 6\.1/.test(ua)) model = 'Windows 7 PC';
     else if (/Macintosh/.test(ua)) model = 'Mac';
     else if (/Linux/.test(ua) && !/Android/.test(ua)) model = 'Linux PC';
   }
-
   if (os === 'Unknown OS') {
     if (/Android\s*([\d.]+)/i.test(ua)) os = 'Android ' + ua.match(/Android\s*([\d.]+)/i)[1];
     else if (/iPhone OS/.test(ua)) os = 'iOS';
     else if (/Windows NT 10/.test(ua)) os = 'Windows 10/11';
-    else if (/Windows NT 6\.1/.test(ua)) os = 'Windows 7';
-    else if (/Mac OS X/.test(ua)) os = 'macOS';
     else if (/Linux/.test(ua)) os = 'Linux';
   }
-
   if (/Edg\//.test(ua)) browser = 'Edge';
   else if (/Chrome\//.test(ua) && !/Edg/.test(ua)) browser = 'Chrome';
   else if (/Firefox\//.test(ua)) browser = 'Firefox';
   else if (/Safari\//.test(ua) && !/Chrome/.test(ua)) browser = 'Safari';
-
-  return {
-    model, os, browser,
-    platform: navigator.platform || '-',
-    screen: screen.width + 'x' + screen.height,
-    language: navigator.language || '-',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '-',
-    ua: ua
-  };
+  return { model, os, browser, platform: navigator.platform || '-', screen: screen.width + 'x' + screen.height, language: navigator.language || '-', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '-' };
 }
 
 window.SC = {
   db, collection, addDoc, getDocs, query, where, doc, setDoc, serverTimestamp, getDeviceInfo,
   site: document.documentElement.dataset.site || 'unknown',
-
   async logVisit() {
-    const key = 'sc_fb_seen_' + this.site;
-    if (localStorage.getItem(key)) return;
     let vid = localStorage.getItem('sc_vid');
     if (!vid) {
       vid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
       localStorage.setItem('sc_vid', vid);
     }
     const info = await getDeviceInfo();
-    const name = localStorage.getItem('sc_user_name') || localStorage.getItem('studycare_name_ps_v1') || 'Anonymous';
+    const name = localStorage.getItem('sc_user_name') || 'Anonymous';
+    // Har page load par count badhane ke liye sessionStorage ki jagah direct addDoc
     await addDoc(collection(db, 'visits'), {
-      site: this.site, page: location.pathname,
-      visitor_id: vid, user_name: name,
-      model: info.model, os: info.os, browser: info.browser,
-      device_info: info,
-      created_at: serverTimestamp()
+      site: this.site, page: location.pathname, visitor_id: vid, user_name: name,
+      model: info.model, os: info.os, browser: info.browser, device_info: info, created_at: serverTimestamp()
     });
-    localStorage.setItem(key, '1');
   },
-
   async logUser(name) {
     let vid = localStorage.getItem('sc_vid');
-    if (!vid) {
-      vid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
-      localStorage.setItem('sc_vid', vid);
-    }
+    if (!vid) { vid = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2); localStorage.setItem('sc_vid', vid); }
     const info = await getDeviceInfo();
     localStorage.setItem('sc_user_name', name);
-    await setDoc(doc(db, 'users', vid), {
-      site: this.site, visitor_id: vid, name: name,
-      model: info.model, os: info.os, browser: info.browser,
-      device_info: info, updated_at: serverTimestamp()
-    }, { merge: true });
+    await setDoc(doc(db, 'users', vid), { site: this.site, visitor_id: vid, name, model: info.model, device_info: info, updated_at: serverTimestamp() }, { merge: true });
   },
-
   async logTest(data) {
     const vid = localStorage.getItem('sc_vid') || 'unknown';
     const info = await getDeviceInfo();
     await addDoc(collection(db, 'tests'), {
-      site: this.site, visitor_id: vid,
-      name: data.name || localStorage.getItem('sc_user_name') || 'Anonymous',
+      site: this.site, visitor_id: vid, name: data.name || localStorage.getItem('sc_user_name') || 'Anonymous',
       chapter: data.chapter, score: data.score, total: data.total, pct: data.pct,
-      model: info.model, os: info.os, browser: info.browser,
-      device_info: info, created_at: serverTimestamp()
+      model: info.model, os: info.os, browser: info.browser, device_info: info, created_at: serverTimestamp()
     });
   },
-
   async getVisitors() {
     const snap = await getDocs(query(collection(db, 'visits'), where('site', '==', this.site)));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
