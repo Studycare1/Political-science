@@ -280,7 +280,7 @@ window.onerror = function(msg, url, line, col) {
 
   function normalize(s) { return (s || '').toLowerCase().trim(); }
   function getSavedName() { return localStorage.getItem(NAME_KEY) || ''; }
-  function setSavedName(n) { localStorage.setItem(NAME_KEY, n); if (window.SC && n) window.SC.logUser(n); }
+  function setSavedName(n) { localStorage.setItem(NAME_KEY, n); if (n) window.SC_QUEUE_PUSH('logUser', n); }
 
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
@@ -292,8 +292,8 @@ window.onerror = function(msg, url, line, col) {
     list.unshift(entry);
     if (list.length > 500) list.length = 500;
     saveHistory(list);
-    if (window.SC && entry && entry.type === 'test') {
-      window.SC.logTest({
+    if (entry && entry.type === 'test') {
+      window.SC_QUEUE_PUSH('logTest', {
         name: entry.name,
         chapter: entry.chapter,
         score: entry.score,

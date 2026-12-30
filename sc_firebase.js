@@ -131,3 +131,6 @@ window.SC = {
     return arr;
   }
 };
+
+// Dispatch ready event
+window.dispatchEvent(new Event('SC_READY'));
