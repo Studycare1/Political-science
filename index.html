@@ -806,5 +806,25 @@ window.onerror = function(msg, url, line, col) {
   registerVisitor();
 })();
 </script>
+<!-- StudyCare Global Visitor Counter — political-science -->
+<div id="sc-visitors" style="text-align:center;padding:8px;font-size:14px;color:#555;">
+  👥 Total Visitors: <span id="sc-visitors-num">…</span>
+</div>
+<script>
+(function () {
+  var NS   = 'studycare1';
+  var SITE = 'political-science';
+  var el   = document.getElementById('sc-visitors-num');
+  var seen = 'sc_seen_' + SITE;
+  var first = !localStorage.getItem(seen);
+  var url = first
+    ? 'https://abacus.jasoncameron.dev/hit/' + NS + '/' + SITE
+    : 'https://abacus.jasoncameron.dev/get/' + NS + '/' + SITE;
+  fetch(url).then(function(r){ return r.json(); }).then(function(d){
+    if (first) localStorage.setItem(seen, '1');
+    el.textContent = (d.value != null ? d.value.toLocaleString() : '—');
+  }).catch(function(){ el.textContent = '—'; });
+})();
+</script>
 </body>
 </html>
