@@ -637,7 +637,7 @@ window.onerror = function(msg, url, line, col) {
 
   function openHistory() {
     historyModal.classList.remove('hidden');
-    if (historyPasswordOk) renderHistory();
+    if (historyPasswordOk) (window.renderHistory || renderHistory)();
     else {
       historyContent.innerHTML = '<p style="text-align:center;color:#666">Password डालें...</p>';
       setTimeout(() => {
@@ -656,9 +656,9 @@ window.onerror = function(msg, url, line, col) {
   closeHistory.onclick = () => historyModal.classList.add('hidden');
   historyModal.onclick = e => { if (e.target === historyModal) historyModal.classList.add('hidden'); };
 
-  tabUsers.onclick = () => { currentTab = 'users'; tabUsers.classList.add('active'); tabTests.classList.remove('active'); tabVisitors.classList.remove('active'); renderHistory(); };
-  tabTests.onclick = () => { currentTab = 'tests'; tabTests.classList.add('active'); tabUsers.classList.remove('active'); tabVisitors.classList.remove('active'); renderHistory(); };
-  tabVisitors.onclick = async () => { currentTab = 'visitors'; tabVisitors.classList.add('active'); tabUsers.classList.remove('active'); tabTests.classList.remove('active'); await renderHistory(); };
+  tabUsers.onclick = () => { currentTab = 'users'; tabUsers.classList.add('active'); tabTests.classList.remove('active'); tabVisitors.classList.remove('active'); (window.renderHistory || renderHistory)(); };
+  tabTests.onclick = () => { currentTab = 'tests'; tabTests.classList.add('active'); tabUsers.classList.remove('active'); tabVisitors.classList.remove('active'); (window.renderHistory || renderHistory)(); };
+  tabVisitors.onclick = async () => { currentTab = 'visitors'; tabVisitors.classList.add('active'); tabUsers.classList.remove('active'); tabTests.classList.remove('active'); await (window.renderHistory || renderHistory)(); };
 
   async function renderHistory() {
     const list = loadHistory();
