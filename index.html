@@ -1064,16 +1064,17 @@ window.fbSite = 'political-science';
 </script>
 <script>
 
-// === FINAL OVERRIDE UI (Global) ===
+// === ADMIN COMBINED UI (Global) ===
+window.isAdminMode = false;
+
 window.showVisitorDetail = async function(vid) {
   const box = document.getElementById('historyContent');
   box.innerHTML = '<p style="text-align:center;color:#666">डिटेल्स लोड हो रही हैं...</p>';
   try {
-    const visits = (await window.SC.getVisitors()).filter(v => v.visitor_id === vid);
-    const tests = (await window.SC.getTests()).filter(t => t.visitor_id === vid);
+    const visits = (window.isAdminMode ? await window.SC.getAllVisitors() : await window.SC.getVisitors()).filter(v => v.visitor_id === vid);
+    const tests = (window.isAdminMode ? await window.SC.getAllTests() : await window.SC.getTests()).filter(t => t.visitor_id === vid);
     const v = visits[0] || {};
     const info = v.device_info || {};
-    
     let html = `<div class="history-summary">👤 ${escapeHtml(v.user_name || 'Anonymous')} की Details</div>
       <div class="history-item">
         <b>📱 Model:</b> ${escapeHtml(v.model || info.model || '-')}<br>
@@ -1082,10 +1083,10 @@ window.showVisitorDetail = async function(vid) {
         <b>🖥 Screen:</b> ${escapeHtml(info.screen || '-')}<br>
         <b>🗣 Lang:</b> ${escapeHtml(info.language || '-')} | <b>⏰ TZ:</b> ${escapeHtml(info.timezone || '-')}<br>
         <b>🔑 ID:</b> ${escapeHtml(vid.slice(0, 12))}<br>
+        <b>🌐 Site:</b> ${escapeHtml(v.site || '-')}<br>
         <b>👣 Total Visits:</b> ${visits.length}
       </div>
       <div style="margin-top:15px"><b>📝 Tests Attempted:</b> ${tests.length}</div>`;
-
     tests.forEach((t, idx) => {
       const time = t.created_at?.toDate ? t.created_at.toDate().toLocaleString('hi-IN') : '-';
       html += `<div class="history-item" style="background:#f9f9f9">
@@ -1094,8 +1095,7 @@ window.showVisitorDetail = async function(vid) {
         📱 ${escapeHtml(t.model || info.model || '-')} | 🕒 ${time}
       </div>`;
     });
-    
-    html += `<button onclick="renderHistory()" style="margin-top:15px;padding:10px 20px;background:#6a1b9a;color:#fff;border:none;border-radius:8px;cursor:pointer;width:100%">⬅️ Back</button>`;
+    html += `<button onclick="window.renderHistory()" style="margin-top:15px;padding:10px 20px;background:#6a1b9a;color:#fff;border:none;border-radius:8px;cursor:pointer;width:100%">⬅️ Back</button>`;
     box.innerHTML = html;
   } catch (e) { box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
 };
@@ -1104,7 +1104,7 @@ window.renderVisitors = async function() {
   const box = document.getElementById('historyContent');
   box.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
   try {
-    const arr = await window.SC.getVisitors();
+    const arr = window.isAdminMode ? await window.SC.getAllVisitors() : await window.SC.getVisitors();
     if (!arr.length) { box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई visitor नहीं।</p>'; return; }
     const map = {};
     arr.forEach(v => {
@@ -1112,14 +1112,15 @@ window.renderVisitors = async function() {
       if (!map[id]) map[id] = { info: v, visits: 0 };
       map[id].visits++;
     });
-    let html = `<div class="history-summary">👣 Total Visitors: ${Object.keys(map).length}</div>`;
+    const title = window.isAdminMode ? '👣 Total Visitors (All Sites): ' : '👣 Total Visitors: ';
+    let html = `<div class="history-summary">${title}${Object.keys(map).length}</div>`;
     Object.entries(map).forEach(([id, v]) => {
       const info = v.info.device_info || {};
       const time = v.info.created_at?.toDate ? v.info.created_at.toDate().toLocaleString('hi-IN') : '-';
       html += `<div class="history-item" onclick="showVisitorDetail('${id}')" style="cursor:pointer;border:1px solid #ddd;">
         <b>📱 ${escapeHtml(v.info.model || info.model || 'Unknown Model')}</b><br>
         <b>👤 ${escapeHtml(v.info.user_name || 'Anonymous')}</b><br>
-        <span style="color:#888;font-size:12px">${escapeHtml(v.info.os || info.os || '')} • ${escapeHtml(v.info.browser || info.browser || '')}</span><br>
+        <span style="color:#888;font-size:12px">${window.isAdminMode ? '🌐 ' + escapeHtml(v.info.site || '-') + ' • ' : ''}${escapeHtml(v.info.os || info.os || '')} • ${escapeHtml(v.info.browser || info.browser || '')}</span><br>
         <span style="color:#888;font-size:12px">Visits: ${v.visits} | 🕒 ${time}</span>
         <span style="float:right;color:#6a1b9a">View Details ➔</span>
       </div>`;
@@ -1132,15 +1133,16 @@ window.renderTests = async function() {
   const box = document.getElementById('historyContent');
   box.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
   try {
-    const tests = await window.SC.getTests();
+    const tests = window.isAdminMode ? await window.SC.getAllTests() : await window.SC.getTests();
     if (!tests.length) { box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई test नहीं।</p>'; return; }
-    let html = `<div class="history-summary">📝 Total Tests: ${tests.length}</div>`;
+    const title = window.isAdminMode ? '📝 Total Tests (All Sites): ' : '📝 Total Tests: ';
+    let html = `<div class="history-summary">${title}${tests.length}</div>`;
     tests.forEach((t, i) => {
       const info = t.device_info || {};
       const time = t.created_at?.toDate ? t.created_at.toDate().toLocaleString('hi-IN') : '-';
       html += `<div class="history-item">
         <b>${i+1}. 👤 ${escapeHtml(t.name || 'Anonymous')}</b> — ${escapeHtml(t.chapter || '-')}<br>
-        स्कोर: <b>${t.score}/${t.total}</b> (${t.pct}%)<br>
+        ${window.isAdminMode ? '🌐 ' + escapeHtml(t.site || '-') + ' • ' : ''}स्कोर: <b>${t.score}/${t.total}</b> (${t.pct}%)<br>
         📱 ${escapeHtml(t.model || info.model || '-')} | 💻 ${escapeHtml(t.os || info.os || '-')}<br>
         <span style="color:#888;font-size:12px">🕒 ${time}</span>
       </div>`;
@@ -1153,15 +1155,16 @@ window.renderUsers = async function() {
   const box = document.getElementById('historyContent');
   box.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
   try {
-    const users = await window.SC.getUsers();
+    const users = window.isAdminMode ? await window.SC.getAllUsers() : await window.SC.getUsers();
     if (!users.length) { box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई user नहीं।</p>'; return; }
-    let html = `<div class="history-summary">👥 Total Users: ${users.length}</div>`;
+    const title = window.isAdminMode ? '👥 Total Users (All Sites): ' : '👥 Total Users: ';
+    let html = `<div class="history-summary">${title}${users.length}</div>`;
     users.forEach(u => {
       const info = u.device_info || {};
       const time = u.updated_at?.toDate ? u.updated_at.toDate().toLocaleString('hi-IN') : '-';
       html += `<div class="history-item" onclick="showVisitorDetail('${u.visitor_id}')" style="cursor:pointer;border:1px solid #ddd;">
         <b>👤 ${escapeHtml(u.name || 'Anonymous')}</b><br>
-        <span style="color:#888;font-size:12px">📱 ${escapeHtml(u.model || info.model || '-')} • 🕒 ${time}</span>
+        <span style="color:#888;font-size:12px">${window.isAdminMode ? '🌐 ' + escapeHtml(u.site || '-') + ' • ' : ''}📱 ${escapeHtml(u.model || info.model || '-')} • 🕒 ${time}</span>
         <span style="float:right;color:#6a1b9a">View ➔</span>
       </div>`;
     });
@@ -1175,27 +1178,19 @@ window.renderHistory = function() {
   else renderVisitors();
 };
 
-// Page load par visit log aur name sync karo
-window.addEventListener('DOMContentLoaded', async () => {
-  if (window.SC) {
-    await window.SC.logVisit();
-  }
+// Hook into password unlock to set admin mode
+window.addEventListener('DOMContentLoaded', () => {
+  const origPrompt = window.prompt;
+  window.prompt = function(msg) {
+    const res = origPrompt.apply(this, arguments);
+    if (msg && msg.includes('password') && res === '@1234') {
+      window.isAdminMode = true;
+      console.log('[Admin Mode ON] All sites combined');
+    }
+    return res;
+  };
+  if (window.SC) window.SC.logVisit();
 });
-
-// Test submit hook (Agar pushHistory call ho toh)
-const origPushHistory = window.pushHistory;
-window.pushHistory = function(entry) {
-  if (origPushHistory) origPushHistory(entry);
-  if (window.SC && entry && entry.type === 'test') {
-    window.SC.logTest({
-      name: entry.name || localStorage.getItem('sc_user_name') || 'Anonymous',
-      chapter: entry.chapter,
-      score: entry.score,
-      total: entry.total,
-      pct: entry.pct
-    });
-  }
-};
 
 </script>
 </body>

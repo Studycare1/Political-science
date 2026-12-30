@@ -17,7 +17,6 @@ const db = getFirestore(app);
 async function getDeviceInfo() {
   const ua = navigator.userAgent;
   let model = 'Unknown Device', os = 'Unknown OS', browser = 'Unknown Browser';
-
   let m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|\))/i);
   if (m && m[1]) model = m[1].trim();
 
@@ -30,26 +29,19 @@ async function getDeviceInfo() {
   } catch (e) {}
 
   if (model === 'Unknown Device') {
-    if (/iPhone/.test(ua)) {
-      const ios = ua.match(/OS\s*([\d_]+)/i);
-      model = 'iPhone' + (ios ? ' (iOS ' + ios[1].replace(/_/g, '.') + ')' : '');
-    } else if (/iPad/.test(ua)) model = 'iPad';
+    if (/iPhone/.test(ua)) model = 'iPhone';
+    else if (/iPad/.test(ua)) model = 'iPad';
     else if (/Windows NT 10/.test(ua)) model = 'Windows 10/11 PC';
-    else if (/Windows NT 6\.3/.test(ua)) model = 'Windows 8.1 PC';
-    else if (/Windows NT 6\.1/.test(ua)) model = 'Windows 7 PC';
     else if (/Macintosh/.test(ua)) model = 'Mac';
     else if (/Linux/.test(ua) && !/Android/.test(ua)) model = 'Linux PC';
   }
-
   if (os === 'Unknown OS') {
     if (/Android\s*([\d.]+)/i.test(ua)) os = 'Android ' + ua.match(/Android\s*([\d.]+)/i)[1];
     else if (/iPhone OS/.test(ua)) os = 'iOS';
-    else if (/Windows NT 10/.test(ua)) os = 'Windows 10/11';
-    else if (/Windows NT 6\.1/.test(ua)) os = 'Windows 7';
+    else if (/Windows NT 10/.test(ua)) os = 'Windows';
     else if (/Mac OS X/.test(ua)) os = 'macOS';
     else if (/Linux/.test(ua)) os = 'Linux';
   }
-
   if (/Edg\//.test(ua)) browser = 'Edge';
   else if (/Chrome\//.test(ua) && !/Edg/.test(ua)) browser = 'Chrome';
   else if (/Firefox\//.test(ua)) browser = 'Firefox';
@@ -61,7 +53,7 @@ async function getDeviceInfo() {
     screen: screen.width + 'x' + screen.height,
     language: navigator.language || '-',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '-',
-    ua: ua
+    ua
   };
 }
 
@@ -82,7 +74,6 @@ window.SC = {
     const vid = getOrCreateVid();
     const info = await getDeviceInfo();
     const name = localStorage.getItem('sc_user_name') || localStorage.getItem('studycare_name_ps_v1') || 'Anonymous';
-    // Har page load par log karo (taaki naye visitors aur model info pakka dikhe)
     await addDoc(collection(db, 'visits'), {
       site: this.site, page: location.pathname,
       visitor_id: vid, user_name: name,
@@ -115,6 +106,24 @@ window.SC = {
     });
   },
 
+  // Combined fetch for Admin (all sites)
+  async getAllVisitors() {
+    const snap = await getDocs(collection(db, 'visits'));
+    const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+    return arr.sort((a,b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+  },
+  async getAllTests() {
+    const snap = await getDocs(collection(db, 'tests'));
+    const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+    return arr.sort((a,b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+  },
+  async getAllUsers() {
+    const snap = await getDocs(collection(db, 'users'));
+    const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+    return arr;
+  },
+
+  // Site-specific fetch
   async getVisitors() {
     const snap = await getDocs(query(collection(db, 'visits'), where('site', '==', this.site)));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
@@ -132,5 +141,4 @@ window.SC = {
   }
 };
 
-// Dispatch ready event
 window.dispatchEvent(new Event('SC_READY'));
