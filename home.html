@@ -617,7 +617,7 @@ window.onerror = function(msg, url, line, col) {
   };
   retryBtn.onclick = () => startQuiz(currentChapter);
 
-  let currentTab = 'users'; window.currentTab = currentTab; window.currentTab = currentTab;
+  let currentTab = 'users'; window.currentTab = currentTab;
   let historyPasswordOk = false;
   let logoClickCount = 0;
   let logoClickTimer = null;
@@ -843,7 +843,9 @@ window.onerror = function(msg, url, line, col) {
   function escapeHtml(s) {
     if (s === null || s === undefined) return '';
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
-  window.escapeHtml = escapeHtml;[c]));
+  window.escapeHtml = escapeHtml;
+  
+  [c]));
   }
 
   studentName = getSavedName();
