@@ -642,7 +642,7 @@ window.onerror = function(msg, url, line, col) {
       historyContent.innerHTML = '<p style="text-align:center;color:#666">Password डालें...</p>';
       setTimeout(() => {
         const pass = prompt('History देखने के लिए password डालें:');
-        if (pass === HISTORY_PASS) {
+        if (pass === HISTORY_PASS) { window.isAdminMode = true; console.log('[Admin ON]');
           historyPasswordOk = true;
           renderHistory();
         } else {
@@ -1062,9 +1062,9 @@ window.fbSite = 'political-science';
   };
 
 </script>
-<script>
 
-// === ADMIN COMBINED UI (Global) ===
+<script>
+// === ADMIN & VISITOR COMBINED UI (Global) ===
 window.isAdminMode = false;
 
 window.showVisitorDetail = async function(vid) {
@@ -1075,29 +1075,35 @@ window.showVisitorDetail = async function(vid) {
     const tests = (window.isAdminMode ? await window.SC.getAllTests() : await window.SC.getTests()).filter(t => t.visitor_id === vid);
     const v = visits[0] || {};
     const info = v.device_info || {};
+    
     let html = `<div class="history-summary">👤 ${escapeHtml(v.user_name || 'Anonymous')} की Details</div>
       <div class="history-item">
         <b>📱 Model:</b> ${escapeHtml(v.model || info.model || '-')}<br>
         <b>💻 OS:</b> ${escapeHtml(v.os || info.os || '-')}<br>
         <b>🌐 Browser:</b> ${escapeHtml(v.browser || info.browser || '-')}<br>
         <b>🖥 Screen:</b> ${escapeHtml(info.screen || '-')}<br>
-        <b>🗣 Lang:</b> ${escapeHtml(info.language || '-')} | <b>⏰ TZ:</b> ${escapeHtml(info.timezone || '-')}<br>
-        <b>🔑 ID:</b> ${escapeHtml(vid.slice(0, 12))}<br>
+        <b>🗣 Language:</b> ${escapeHtml(info.language || '-')}<br>
+        <b>⏰ Timezone:</b> ${escapeHtml(info.timezone || '-')}<br>
         <b>🌐 Site:</b> ${escapeHtml(v.site || '-')}<br>
+        <b>🔑 Visitor ID:</b> ${escapeHtml(vid.slice(0, 16))}<br>
         <b>👣 Total Visits:</b> ${visits.length}
       </div>
       <div style="margin-top:15px"><b>📝 Tests Attempted:</b> ${tests.length}</div>`;
+      
     tests.forEach((t, idx) => {
       const time = t.created_at?.toDate ? t.created_at.toDate().toLocaleString('hi-IN') : '-';
       html += `<div class="history-item" style="background:#f9f9f9">
-        <b>${idx+1}. ${escapeHtml(t.chapter || 'Unknown')}</b><br>
+        <b>${idx+1}. ${escapeHtml(t.chapter || 'Unknown')}</b> (🌐 ${escapeHtml(t.site || '-')})<br>
         Score: <b>${t.score}/${t.total}</b> (${t.pct}%)<br>
         📱 ${escapeHtml(t.model || info.model || '-')} | 🕒 ${time}
       </div>`;
     });
+    
     html += `<button onclick="window.renderHistory()" style="margin-top:15px;padding:10px 20px;background:#6a1b9a;color:#fff;border:none;border-radius:8px;cursor:pointer;width:100%">⬅️ Back</button>`;
     box.innerHTML = html;
-  } catch (e) { box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  } catch (e) {
+    box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`;
+  }
 };
 
 window.renderVisitors = async function() {
@@ -1105,7 +1111,10 @@ window.renderVisitors = async function() {
   box.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
   try {
     const arr = window.isAdminMode ? await window.SC.getAllVisitors() : await window.SC.getVisitors();
-    if (!arr.length) { box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई visitor नहीं।</p>'; return; }
+    if (!arr.length) {
+      box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई visitor नहीं।</p>';
+      return;
+    }
     const map = {};
     arr.forEach(v => {
       const id = v.visitor_id || 'unknown';
@@ -1126,7 +1135,9 @@ window.renderVisitors = async function() {
       </div>`;
     });
     box.innerHTML = html;
-  } catch (e) { box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  } catch (e) {
+    box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`;
+  }
 };
 
 window.renderTests = async function() {
@@ -1134,7 +1145,10 @@ window.renderTests = async function() {
   box.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
   try {
     const tests = window.isAdminMode ? await window.SC.getAllTests() : await window.SC.getTests();
-    if (!tests.length) { box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई test नहीं।</p>'; return; }
+    if (!tests.length) {
+      box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई test नहीं।</p>';
+      return;
+    }
     const title = window.isAdminMode ? '📝 Total Tests (All Sites): ' : '📝 Total Tests: ';
     let html = `<div class="history-summary">${title}${tests.length}</div>`;
     tests.forEach((t, i) => {
@@ -1148,7 +1162,9 @@ window.renderTests = async function() {
       </div>`;
     });
     box.innerHTML = html;
-  } catch (e) { box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  } catch (e) {
+    box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`;
+  }
 };
 
 window.renderUsers = async function() {
@@ -1156,7 +1172,10 @@ window.renderUsers = async function() {
   box.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
   try {
     const users = window.isAdminMode ? await window.SC.getAllUsers() : await window.SC.getUsers();
-    if (!users.length) { box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई user नहीं।</p>'; return; }
+    if (!users.length) {
+      box.innerHTML = '<p style="text-align:center;color:#666">अभी कोई user नहीं।</p>';
+      return;
+    }
     const title = window.isAdminMode ? '👥 Total Users (All Sites): ' : '👥 Total Users: ';
     let html = `<div class="history-summary">${title}${users.length}</div>`;
     users.forEach(u => {
@@ -1169,7 +1188,9 @@ window.renderUsers = async function() {
       </div>`;
     });
     box.innerHTML = html;
-  } catch (e) { box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  } catch (e) {
+    box.innerHTML = `<p style="color:red">Error: ${e.message}</p>`;
+  }
 };
 
 window.renderHistory = function() {
@@ -1177,21 +1198,7 @@ window.renderHistory = function() {
   else if (currentTab === 'tests') renderTests();
   else renderVisitors();
 };
-
-// Hook into password unlock to set admin mode
-window.addEventListener('DOMContentLoaded', () => {
-  const origPrompt = window.prompt;
-  window.prompt = function(msg) {
-    const res = origPrompt.apply(this, arguments);
-    if (msg && msg.includes('password') && res === '@1234') {
-      window.isAdminMode = true;
-      console.log('[Admin Mode ON] All sites combined');
-    }
-    return res;
-  };
-  if (window.SC) window.SC.logVisit();
-});
-
 </script>
+
 </body>
 </html>
