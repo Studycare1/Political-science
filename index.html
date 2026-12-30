@@ -617,7 +617,7 @@ window.onerror = function(msg, url, line, col) {
   };
   retryBtn.onclick = () => startQuiz(currentChapter);
 
-  let currentTab = 'users';
+  let currentTab = 'users'; window.currentTab = currentTab; window.currentTab = currentTab;
   let historyPasswordOk = false;
   let logoClickCount = 0;
   let logoClickTimer = null;
@@ -656,9 +656,9 @@ window.onerror = function(msg, url, line, col) {
   closeHistory.onclick = () => historyModal.classList.add('hidden');
   historyModal.onclick = e => { if (e.target === historyModal) historyModal.classList.add('hidden'); };
 
-  tabUsers.onclick = () => { currentTab = 'users'; tabUsers.classList.add('active'); tabTests.classList.remove('active'); tabVisitors.classList.remove('active'); (window.renderHistory || renderHistory)(); };
-  tabTests.onclick = () => { currentTab = 'tests'; tabTests.classList.add('active'); tabUsers.classList.remove('active'); tabVisitors.classList.remove('active'); (window.renderHistory || renderHistory)(); };
-  tabVisitors.onclick = async () => { currentTab = 'visitors'; tabVisitors.classList.add('active'); tabUsers.classList.remove('active'); tabTests.classList.remove('active'); await (window.renderHistory || renderHistory)(); };
+  tabUsers.onclick = () => { currentTab = 'users'; window.currentTab = currentTab; tabUsers.classList.add('active'); tabTests.classList.remove('active'); tabVisitors.classList.remove('active'); (window.renderHistory || renderHistory)(); };
+  tabTests.onclick = () => { currentTab = 'tests'; window.currentTab = currentTab; tabTests.classList.add('active'); tabUsers.classList.remove('active'); tabVisitors.classList.remove('active'); (window.renderHistory || renderHistory)(); };
+  tabVisitors.onclick = async () => { currentTab = 'visitors'; window.currentTab = currentTab; tabVisitors.classList.add('active'); tabUsers.classList.remove('active'); tabTests.classList.remove('active'); await (window.renderHistory || renderHistory)(); };
 
   async function renderHistory() {
     const list = loadHistory();
@@ -842,7 +842,8 @@ window.onerror = function(msg, url, line, col) {
 
   function escapeHtml(s) {
     if (s === null || s === undefined) return '';
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
+  window.escapeHtml = escapeHtml;[c]));
   }
 
   studentName = getSavedName();
@@ -1056,8 +1057,8 @@ window.fbSite = 'political-science';
   };
 
   window.renderHistory = function() {
-    if (currentTab === 'users') renderUsers();
-    else if (currentTab === 'tests') renderTests();
+    if (window.currentTab === 'users') renderUsers();
+    else if (window.currentTab === 'tests') renderTests();
     else renderVisitors();
   };
 
@@ -1194,8 +1195,8 @@ window.renderUsers = async function() {
 };
 
 window.renderHistory = function() {
-  if (currentTab === 'users') renderUsers();
-  else if (currentTab === 'tests') renderTests();
+  if (window.currentTab === 'users') renderUsers();
+  else if (window.currentTab === 'tests') renderTests();
   else renderVisitors();
 };
 </script>
