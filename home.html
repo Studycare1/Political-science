@@ -842,11 +842,9 @@ window.onerror = function(msg, url, line, col) {
 
   function escapeHtml(s) {
     if (s === null || s === undefined) return '';
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
-  window.escapeHtml = escapeHtml;
-  
-  [c]));
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  window.escapeHtml = escapeHtml;
 
   studentName = getSavedName();
   buildHome();
