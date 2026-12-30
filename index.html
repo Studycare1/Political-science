@@ -923,5 +923,86 @@ window.fbSite = 'political-science';
 </script>
 <!-- ===== End Firestore Visitor System ===== -->
 
+<script>
+  async function renderVisitors() {
+    const historyContent = document.getElementById('historyContent');
+    historyContent.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
+    try {
+      const arr = await window.SC.getVisitors();
+      if (!arr.length) { historyContent.innerHTML = '<p style="text-align:center;color:#666">अभी कोई visitor नहीं।</p>'; return; }
+      const map = {};
+      arr.forEach(v => {
+        const id = v.visitor_id || 'unknown';
+        if (!map[id]) map[id] = { info: v, visits: 0 };
+        map[id].visits++;
+      });
+      let html = `<div class="history-summary">👣 Total Visitors: ${Object.keys(map).length}</div>`;
+      Object.entries(map).forEach(([id, v]) => {
+        const info = v.info.device_info || {};
+        const time = v.info.created_at?.toDate ? v.info.created_at.toDate().toLocaleString('hi-IN') : '-';
+        html += `<div class="history-item" onclick="showVisitorDetail('${id}')" style="cursor:pointer">
+          <b>📱 ${escapeHtml(v.info.model || info.model || 'Unknown')}</b><br>
+          <b>👤 ${escapeHtml(v.info.user_name || 'Anonymous')}</b><br>
+          <span style="color:#888;font-size:12px">OS: ${escapeHtml(info.os || '-')} | Browser: ${escapeHtml(info.browser || '-')}</span><br>
+          <span style="color:#888;font-size:12px">Visits: ${v.visits} | 🕒 ${time}</span>
+        </div>`;
+      });
+      historyContent.innerHTML = html;
+    } catch (e) { historyContent.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  }
+
+  async function showVisitorDetail(vid) {
+    const historyContent = document.getElementById('historyContent');
+    historyContent.innerHTML = '<p style="text-align:center;color:#666">डिटेल्स लोड हो रही हैं...</p>';
+    try {
+      const visits = (await window.SC.getVisitors()).filter(v => v.visitor_id === vid);
+      const tests = (await window.SC.getTests()).filter(t => t.visitor_id === vid);
+      const v = visits[0] || {};
+      const info = v.device_info || {};
+      let html = `<div class="history-summary">👤 ${escapeHtml(v.user_name || 'Anonymous')} की Details</div>
+        <div class="history-item">
+          <b>📱 Model:</b> ${escapeHtml(v.model || info.model || '-')}<br>
+          <b>💻 OS:</b> ${escapeHtml(info.os || '-')}<br>
+          <b>🌐 Browser:</b> ${escapeHtml(info.browser || '-')}<br>
+          <b>🖥 Screen:</b> ${escapeHtml(info.screen || '-')}<br>
+          <b>🗣 Lang:</b> ${escapeHtml(info.language || '-')} | <b>⏰ TZ:</b> ${escapeHtml(info.timezone || '-')}<br>
+          <b>🔑 ID:</b> ${escapeHtml(vid.slice(0, 12))}<br>
+          <b>👣 Total Visits:</b> ${visits.length}
+        </div>
+        <div style="margin-top:10px"><b>📝 Tests:</b> ${tests.length}</div>`;
+      tests.forEach(t => {
+        const time = t.created_at?.toDate ? t.created_at.toDate().toLocaleString('hi-IN') : '-';
+        html += `<div class="history-item">📖 ${escapeHtml(t.chapter)} — <b>${t.score}/${t.total}</b> (${t.pct}%)<br>
+          📱 ${escapeHtml(t.model || '-')} | 🕒 ${time}</div>`;
+      });
+      html += `<button onclick="renderHistory()" style="margin-top:10px;padding:8px 16px;background:#6a1b9a;color:#fff;border:none;border-radius:8px;cursor:pointer">⬅️ Back</button>`;
+      historyContent.innerHTML = html;
+    } catch (e) { historyContent.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  }
+
+  async function renderTests() {
+    const historyContent = document.getElementById('historyContent');
+    historyContent.innerHTML = '<p style="text-align:center;color:#666">लोड हो रहा है...</p>';
+    try {
+      const tests = await window.SC.getTests();
+      if (!tests.length) { historyContent.innerHTML = '<p style="text-align:center;color:#666">अभी कोई test नहीं।</p>'; return; }
+      let html = `<div class="history-summary">📝 Total Tests: ${tests.length}</div>`;
+      tests.forEach((t, i) => {
+        const info = t.device_info || {};
+        const time = t.created_at?.toDate ? t.created_at.toDate().toLocaleString('hi-IN') : '-';
+        html += `<div class="history-item"><b>${i+1}. 👤 ${escapeHtml(t.name || 'Anonymous')}</b> — ${escapeHtml(t.chapter)}<br>
+          स्कोर: <b>${t.score}/${t.total}</b> (${t.pct}%)<br>
+          📱 ${escapeHtml(t.model || info.model || '-')} | 💻 ${escapeHtml(info.os || '-')}<br>
+          <span style="color:#888;font-size:12px">🕒 ${time}</span></div>`;
+      });
+      historyContent.innerHTML = html;
+    } catch (e) { historyContent.innerHTML = `<p style="color:red">Error: ${e.message}</p>`; }
+  }
+  function renderHistory() {
+    if (currentTab === 'tests') renderTests();
+    else renderVisitors();
+  }
+  window.addEventListener('DOMContentLoaded', () => { if (window.SC) window.SC.logVisit(); });
+</script>
 </body>
 </html>
