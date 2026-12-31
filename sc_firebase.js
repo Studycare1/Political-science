@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
-import { getFirestore, collection, addDoc, getDocs, query, where, doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
+import { getFirestore, collection, addDoc, getDocs, query, where, doc, setDoc, deleteDoc, updateDoc, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDdlYUW5ib0jY8RRPdTiRV5XCOPA2FZoec",
@@ -60,37 +60,68 @@ function getOrCreateVid() {
   return vid;
 }
 
+// Offline queue
+function queueOfflineWrite(coll, data) {
+  const q = JSON.parse(localStorage.getItem('sc_offline_queue') || '[]');
+  q.push({ coll, data, ts: Date.now() });
+  localStorage.setItem('sc_offline_queue', JSON.stringify(q));
+}
+
+// Online aane par queue flush
+window.addEventListener('online', async () => {
+  const q = JSON.parse(localStorage.getItem('sc_offline_queue') || '[]');
+  if (!q.length) return;
+  console.log('[SC] Flushing offline queue:', q.length);
+  localStorage.removeItem('sc_offline_queue');
+  for (const item of q) {
+    try {
+      await addDoc(collection(db, item.coll), item.data);
+    } catch (e) { console.warn('Queue flush err:', e); }
+  }
+});
+
 window.SC = {
-  db, collection, addDoc, getDocs, query, where, doc, setDoc, serverTimestamp, getDeviceInfo,
+  db, collection, addDoc, getDocs, query, where, doc, setDoc, deleteDoc, updateDoc, serverTimestamp, onSnapshot, getDeviceInfo,
   site: document.documentElement.dataset.site || 'unknown',
 
   async logVisit() {
     const vid = getOrCreateVid();
     const info = await getDeviceInfo();
     const name = localStorage.getItem('sc_user_name') || localStorage.getItem('studycare_name_ps_v1') || 'Anonymous';
-    await addDoc(collection(db, 'visits'), {
+    const data = {
       site: this.site, page: location.pathname,
       visitor_id: vid, user_name: name,
       model: info.model, os: info.os, browser: info.browser,
       device_info: info, created_at: serverTimestamp()
-    });
+    };
+    try {
+      await addDoc(collection(db, 'visits'), data);
+    } catch (e) {
+      if (!navigator.onLine) queueOfflineWrite('visits', data);
+      else console.warn('logVisit err:', e);
+    }
   },
 
   async logUser(name) {
     const vid = getOrCreateVid();
     const info = await getDeviceInfo();
     localStorage.setItem('sc_user_name', name);
-    await setDoc(doc(db, 'users', vid), {
+    const data = {
       site: this.site, visitor_id: vid, name: name,
       model: info.model, os: info.os, browser: info.browser,
       device_info: info, updated_at: serverTimestamp()
-    }, { merge: true });
+    };
+    try {
+      await setDoc(doc(db, 'users', vid), data, { merge: true });
+    } catch (e) {
+      if (!navigator.onLine) queueOfflineWrite('users', data);
+    }
   },
 
   async logTest(data) {
     const vid = getOrCreateVid();
     const info = await getDeviceInfo();
-    await addDoc(collection(db, 'tests'), {
+    const entry = {
       site: this.site, visitor_id: vid,
       name: data.name || localStorage.getItem('sc_user_name') || 'Anonymous',
       chapter: data.chapter, score: data.score, total: data.total, pct: data.pct,
@@ -102,18 +133,52 @@ window.SC = {
       doubts: data.doubts || [],
       model: info.model, os: info.os, browser: info.browser,
       device_info: info, created_at: serverTimestamp()
-    });
+    };
+    try {
+      await addDoc(collection(db, 'tests'), entry);
+    } catch (e) {
+      if (!navigator.onLine) queueOfflineWrite('tests', entry);
+    }
+  },
+
+  // === CHAT ===
+  async sendMessage(vid, from, text) {
+    const msg = {
+      visitor_id: vid,
+      from: from, // 'admin' or 'user'
+      text: text,
+      site: this.site,
+      created_at: serverTimestamp()
+    };
+    try {
+      await addDoc(collection(db, 'chats'), msg);
+    } catch (e) {
+      if (!navigator.onLine) queueOfflineWrite('chats', msg);
+    }
+    return msg;
+  },
+
+  async getChats(vid) {
+    if (vid) {
+      const snap = await getDocs(query(collection(db, 'chats'), where('visitor_id', '==', vid)));
+      const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      return arr.sort((a,b) => (a.created_at?.toMillis?.() || 0) - (b.created_at?.toMillis?.() || 0));
+    } else {
+      const snap = await getDocs(collection(db, 'chats'));
+      const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      return arr.sort((a,b) => (a.created_at?.toMillis?.() || 0) - (b.created_at?.toMillis?.() || 0));
+    }
   },
 
   async getAllVisitors() {
     const snap = await getDocs(collection(db, 'visits'));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
-    return arr.sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+    return arr.sort((a,b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
   },
   async getAllTests() {
     const snap = await getDocs(collection(db, 'tests'));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
-    return arr.sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+    return arr.sort((a,b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
   },
   async getAllUsers() {
     const snap = await getDocs(collection(db, 'users'));
@@ -123,17 +188,22 @@ window.SC = {
   async getVisitors() {
     const snap = await getDocs(query(collection(db, 'visits'), where('site', '==', this.site)));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
-    return arr.sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+    return arr.sort((a,b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
   },
   async getTests() {
     const snap = await getDocs(query(collection(db, 'tests'), where('site', '==', this.site)));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
-    return arr.sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+    return arr.sort((a,b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
   },
   async getUsers() {
     const snap = await getDocs(query(collection(db, 'users'), where('site', '==', this.site)));
     const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
     return arr;
-  }
+  },
+
+  // Admin delete
+  async deleteVisitor(id) { await deleteDoc(doc(db, 'visits', id)); },
+  async deleteTest(id) { await deleteDoc(doc(db, 'tests', id)); },
+  async deleteUser(id) { await deleteDoc(doc(db, 'users', id)); }
 };
 window.dispatchEvent(new Event('SC_READY'));
