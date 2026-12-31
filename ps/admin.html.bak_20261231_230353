@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyCare Admin Panel</title>
+<script type="module" src="sc_firebase.js"></script>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; margin: 0; padding: 16px; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  h1 { color: #6a1b9a; }
+  .login-box { background: #fff; padding: 30px; border-radius: 12px; max-width: 400px; margin: 60px auto; text-align: center; }
+  .login-box input { width: 100%; padding: 12px; font-size: 16px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+  .login-box button { width: 100%; padding: 12px; background: #6a1b9a; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+  .dashboard { display: none; }
+  .subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
+  .subject-card { background: #fff; padding: 16px; border-radius: 10px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+  .subject-card:hover { border-color: #6a1b9a; transform: translateY(-2px); }
+  .subject-card .emoji { font-size: 32px; }
+  .subject-card .name { font-size: 14px; font-weight: bold; margin: 6px 0; }
+  .subject-card .stats { font-size: 12px; color: #666; }
+  .tabs { display: flex; gap: 8px; margin: 20px 0; }
+  .tab { padding: 10px 20px; background: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .tab.active { background: #6a1b9a; color: #fff; }
+  .content { background: #fff; padding: 16px; border-radius: 10px; min-height: 200px; }
+  .item { border-bottom: 1px solid #eee; padding: 12px 0; cursor: pointer; }
+  .item:hover { background: #fafafa; }
+  .back-btn { padding: 8px 16px; background: #6a1b9a; color: #fff; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 10px; }
+  .chat-box { max-height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 8px; margin: 10px 0; }
+  .chat-msg { padding: 8px 12px; margin: 4px 0; border-radius: 8px; max-width: 70%; }
+  .chat-msg.admin { background: #6a1b9a; color: #fff; margin-left: auto; }
+  .chat-msg.user { background: #e0e0e0; }
+  .chat-input { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-input input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+  .chat-input button { padding: 10px 20px; background: #6a1b9a; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="loginBox" class="login-box">
+    <h1>🔐 Admin Login</h1>
+    <input type="password" id="passInput" placeholder="Password (@1234)">
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="dashboard" class="dashboard">
+    <h1>📊 StudyCare Admin Panel</h1>
+    <div id="subjectView"></div>
+  </div>
+</div>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
