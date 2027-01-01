@@ -7,6 +7,35 @@ window.SC_QUEUE_PUSH = function(type, data) {
   window.__scQueue.push([type, data]);
 };
 </script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(135deg,#e0f2fe 0%,#bae6fd 50%,#7dd3fc 100%); margin:0; padding:15px; color:#0f172a; min-height:100vh; }
+  .card { background:rgba(255,255,255,0.95); border-radius:20px; padding:18px; max-width:760px; margin:auto; box-shadow:0 14px 34px rgba(2,132,199,0.22); border:1px solid #bae6fd; }
+  .brand, h1 { color:#075985; }
+  .set-btn, .chapter-btn, button {
+    display:block; width:100%; padding:15px; margin:10px 0; font-size:16px; font-weight:900;
+    color:#fff; background:linear-gradient(180deg,#7dd3fc 0%,#38bdf8 35%,#0284c7 100%);
+    border:none; border-radius:14px; cursor:pointer;
+    box-shadow:0 6px 0 #075985,0 10px 16px rgba(2,132,199,0.32);
+    transition:all .1s ease; text-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .set-btn:active, .chapter-btn:active, button:active { transform:translateY(4px); box-shadow:0 2px 0 #075985; }
+  .q-box { margin-bottom:18px; padding:14px; border-radius:16px; background:linear-gradient(180deg,#fff,#f0f9ff); border:1.5px solid #bae6fd; box-shadow:0 6px 0 #bae6fd,0 10px 18px rgba(2,132,199,.12); }
+  .opt { display:block; padding:12px 14px; margin:9px 0; border-radius:12px; cursor:pointer; font-size:15px; font-weight:600; background:linear-gradient(180deg,#fff,#f1f5f9)!important; border:1.5px solid #cbd5e1; color:#1e293b!important; box-shadow:0 4px 0 #cbd5e1,0 6px 10px rgba(15,23,42,.08); transition:all .12s ease; }
+  .opt.selected { background:linear-gradient(180deg,#e0f2fe,#bae6fd)!important; border-color:#0284c7!important; box-shadow:0 4px 0 #0284c7; color:#0c4a6e!important; }
+  .opt.correct { background:linear-gradient(180deg,#86efac,#22c55e)!important; border-color:#15803d!important; color:#052e16!important; font-weight:900; box-shadow:0 5px 0 #15803d; }
+  .opt.wrong { background:linear-gradient(180deg,#fca5a5,#ef4444)!important; border-color:#b91c1c!important; color:#450a0a!important; font-weight:900; box-shadow:0 5px 0 #b91c1c; }
+  .btn { padding:12px 18px; border:none; border-radius:13px; background:linear-gradient(180deg,#4ade80,#16a34a); color:#fff; font-weight:900; cursor:pointer; margin:5px; box-shadow:0 5px 0 #15803d; font-size:15px; }
+  .btn.blue { background:linear-gradient(180deg,#7dd3fc,#0284c7); box-shadow:0 5px 0 #075985; }
+  .btn.gray { background:linear-gradient(180deg,#cbd5e1,#64748b); box-shadow:0 5px 0 #475569; }
+  .score-box { text-align:center; font-size:17px; font-weight:800; padding:16px; background:#e0f2fe; border-radius:14px; margin-top:15px; color:#0c4a6e; line-height:1.8; }
+  .hidden { display:none!important; }
+  .modal { position:fixed; inset:0; background:rgba(15,23,42,.65); display:none; align-items:center; justify-content:center; z-index:99; }
+  .modal-content { background:#fff; padding:18px; border-radius:18px; max-width:94%; max-height:84%; overflow:auto; width:560px; }
+  .visitor-card { border-bottom:1px solid #e2e8f0; padding:10px; font-size:13px; line-height:1.6; cursor:pointer; border-radius:8px; margin-bottom:6px; background:#f8fafc; }
+  .detail-box { background:#f1f5f9; padding:12px; border-radius:10px; font-size:13px; line-height:1.7; margin-top:8px; border:1px solid #cbd5e1; }
+  .pill { display:inline-block; background:#0284c7; color:#fff; padding:2px 8px; border-radius:20px; font-size:11px; margin-right:4px; }
+</style>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,6 +72,7 @@ window.SC_QUEUE_PUSH = function(type, data) {
 </style>
 </head>
 <body>
+<div style="text-align:right;padding:6px;"><a onclick="handleAdminClick()" style="cursor:pointer;font-weight:800;color:#0369a1;background:#e0f2fe;padding:6px 12px;border-radius:10px;box-shadow:0 3px 0 #7dd3fc;">🔐 Admin</a></div>
 <div class="container">
   <div id="loginBox" class="login-box">
     <h1>🔐 Admin Login</h1>

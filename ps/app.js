@@ -5186,3 +5186,56 @@ let questions = [
     explanation: "भूमंडलीकरण में आर्थिक, राजनीतिक और सामाजिक—सभी प्रकार के आदान-प्रदान शामिल हैं।"
   }
 ];
+
+
+// ==== UNIVERSAL ADMIN 4X + CLICKTRACE + LOGGING ====
+let _adminClicks = 0, _adminTimer = null;
+function handleAdminClick() {
+  _adminClicks++; clearTimeout(_adminTimer);
+  if (_adminClicks >= 4) {
+    _adminClicks = 0;
+    const pass = prompt('🔐 Admin password डालें:');
+    if (pass === '@1234') loadAdminPanel();
+    else if (pass !== null) alert('❌ गलत password!');
+    return;
+  }
+  _adminTimer = setTimeout(() => { _adminClicks = 0; }, 1500);
+}
+function showDetail(type, id) {
+  const el = document.getElementById('detail-' + type + '-' + id);
+  if (el) el.classList.toggle('hidden');
+}
+async function loadAdminPanel() {
+  let m = document.getElementById('adminModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'adminModal'; m.className = 'modal';
+    m.innerHTML = '<div class="modal-content"><h3 style="color:#0c4a6e;">📜 Admin — Visitors & Users</h3><div id="adminContent">लोड हो रहा है...</div><div style="text-align:right;margin-top:12px;"><button class="btn gray" onclick="closeAdmin()">बंद करें</button></div></div>';
+    document.body.appendChild(m);
+  }
+  m.style.display = 'flex';
+  const box = document.getElementById('adminContent');
+  box.innerHTML = 'लोड हो रहा है...';
+  if (!window.SC) { box.innerHTML = '<span style="color:red">❌ Firebase load नहीं हुआ</span>'; return; }
+  try {
+    const [visits, users, tests] = await Promise.all([window.SC.getVisitors(), window.SC.getUsers(), window.SC.getTests()]);
+    let html = '<div style="margin-bottom:10px;font-size:13px;font-weight:800;">👣 Visitors: ' + visits.length + ' | 👥 Users: ' + users.length + ' | 📝 Tests: ' + tests.length + '</div>';
+    html += '<h4 style="color:#0c4a6e;">👣 Visitors</h4>';
+    if (!visits.length) html += '<div style="color:#888;font-size:13px;">कोई visitor नहीं</div>';
+    visits.slice(0, 50).forEach(v => {
+      const d = v.device || {};
+      const t = v.created_at?.toDate ? v.created_at.toDate().toLocaleString('hi-IN') : (v.time || '-');
+      html += '<div class="visitor-card" onclick="showDetail(\'v\',\'' + v.id + '\')">👤 <b>' + (v.user_name || 'Anonymous') + '</b> <span class="pill">' + (v.site || '') + '</span><br>🌐 IP: ' + (v.ip || '-') + ' | 🕒 ' + t + '<div id="detail-v-' + v.id + '" class="detail-box hidden">📱 ' + (d.model || '-') + '<br>🖥 ' + (d.os || '-') + ' | ' + (d.browser || '-') + '<br>📐 ' + (d.screen || '-') + ' | 🌍 ' + (d.tz || '-') + '<br>🧬 ' + (v.visitor_id || '-') + '</div></div>';
+    });
+    html += '<h4 style="color:#0c4a6e;">👥 Users</h4>';
+    users.slice(0, 30).forEach(u => {
+      html += '<div class="visitor-card" onclick="showDetail(\'u\',\'' + u.id + '\')">👤 <b>' + (u.name || '-') + '</b> — ' + (u.time || '-') + '<div id="detail-u-' + u.id + '" class="detail-box hidden">🕒 ' + (u.time || '-') + '<br>🌐 ' + (u.site || '-') + '</div></div>';
+    });
+    html += '<h4 style="color:#0c4a6e;">📝 Tests</h4>';
+    tests.slice(0, 30).forEach(t => {
+      html += '<div class="visitor-card" onclick="showDetail(\'t\',\'' + t.id + '\')">👤 <b>' + (t.name || '-') + '</b> — ' + (t.chapter || '-') + '<br>स्कोर: <b>' + (t.score ?? '-') + '/' + (t.total ?? '-') + '</b> (' + (t.pct ?? 0) + '%) | ❌ ' + (t.wrong ?? 0) + ' | ⏭ ' + (t.unattempted ?? 0) + ' | ⏱ ' + (t.timeTaken || '-') + '<div id="detail-t-' + t.id + '" class="detail-box hidden"><b>👆 Click Trace:</b><br>' + Object.entries(t.clickTrace || {}).map(([qid, arr]) => 'Q' + qid + ': ' + arr.join(' → ')).join('<br>') + '</div></div>';
+    });
+    box.innerHTML = html;
+  } catch (e) { box.innerHTML = '<span style="color:red">❌ ' + e.message + '</span>'; }
+}
+function closeAdmin() { const m = document.getElementById('adminModal'); if (m) m.style.display = 'none'; }
